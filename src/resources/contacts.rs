@@ -77,7 +77,7 @@ impl Contacts<'_> {
     /// `POST /v1/contacts/imports`: imports the text of a CSV with a header row, all or nothing. Takes
     /// `column_map`, `on_conflict` (`upsert` or `skip`), `segments` and `topics`.
     pub async fn import_csv(&self, csv: impl Into<Vec<u8>>, params: impl Serialize) -> Result<Value> {
-        self.client.import("/v1/contacts/imports", csv.into(), params).await
+        self.client.import("/v1/contacts/imports", "contacts.csv", csv.into(), params).await
     }
 
     /// Recent imports.

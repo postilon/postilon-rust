@@ -207,13 +207,19 @@ impl Postilon {
         object(request).await
     }
 
-    /// Sends a CSV as a file, with `fields` as the form's other fields.
-    pub(crate) async fn import(&self, path: &str, csv: Vec<u8>, fields: impl Serialize) -> Result<Value> {
+    /// Sends a CSV as the file `name`, with `fields` as the form's other fields.
+    pub(crate) async fn import(
+        &self,
+        path: &str,
+        name: &'static str,
+        csv: Vec<u8>,
+        fields: impl Serialize,
+    ) -> Result<Value> {
         let mut form = multipart::Form::new();
-        for (name, value) in pairs(fields)? {
-            form = form.text(name, plain(value));
+        for (field, value) in pairs(fields)? {
+            form = form.text(field, plain(value));
         }
-        let file = multipart::Part::bytes(csv).file_name("contacts.csv").mime_str("text/csv")?;
+        let file = multipart::Part::bytes(csv).file_name(name).mime_str("text/csv")?;
         object(self.request(Method::POST, self.url(path)?).multipart(form.part("file", file))).await
     }
 

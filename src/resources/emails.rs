@@ -76,6 +76,24 @@ impl Emails<'_> {
         self.client.call(Method::POST, &format!("/v1/emails/{}/cancel", id(email_id)?), ()).await
     }
 
+    /// `POST /v1/emails/{id}/resend`: sends an email again, as a new email with the same content, to the
+    /// same people (`()`) or to those in `to`. For email sent through the API or SMTP whose content is still
+    /// stored; fails with `409 cannot_resend` while it waits to be sent.
+    pub async fn resend(&self, email_id: &str, params: impl Serialize) -> Result<Value> {
+        self.client.call(Method::POST, &format!("/v1/emails/{}/resend", id(email_id)?), params).await
+    }
+
+    /// Like [`resend`](Self::resend), with an `Idempotency-Key` header, so that a retry never sends twice.
+    pub async fn resend_with_key(
+        &self,
+        email_id: &str,
+        params: impl Serialize,
+        idempotency_key: &str,
+    ) -> Result<Value> {
+        let path = format!("/v1/emails/{}/resend", id(email_id)?);
+        self.client.call_with_key(Method::POST, &path, params, idempotency_key).await
+    }
+
     /// `POST /v1/emails/check`: looks for problems in an email without sending it, and opens its links.
     /// Takes `from`, `subject`, `html` and `text`. At most 20 a minute.
     pub async fn check(&self, params: impl Serialize) -> Result<Value> {

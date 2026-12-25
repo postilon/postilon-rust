@@ -18,12 +18,14 @@ impl Marketing<'_> {
         self.client.fetch("/v1/marketing/usage", ()).await
     }
 
-    /// The postal address broadcasts show (`postal_address`).
+    /// The postal address broadcasts show (`postal_address`), and the most marketing emails a contact
+    /// gets (`contact_limit`, `null` for no limit).
     pub async fn get_settings(&self) -> Result<Value> {
         self.client.fetch("/v1/marketing/settings", ()).await
     }
 
-    /// Changes the `postal_address`.
+    /// Changes the `postal_address` or the `contact_limit`, such as `{"emails": 3, "days": 7}`; one left
+    /// out stays as it is.
     pub async fn update_settings(&self, params: impl Serialize) -> Result<Value> {
         self.client.call(Method::PUT, "/v1/marketing/settings", params).await
     }

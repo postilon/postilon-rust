@@ -206,6 +206,20 @@ async fn every_method_makes_its_request() {
         json!({"email_address": "jane@example.com", "reason": "unsubscribe", "stream": "newsletter"}),
         |c, p| c.suppressions().create(p)
     );
+    request!(api, "GET", "/v1/suppressions?q=%40acme.com", Value::Null, |c, p| c
+        .suppressions()
+        .list(json!({ "q": "@acme.com" })));
+    request!(api, "POST", "/v1/webhooks/wh_1/replay-failed", Value::Null, |c, p| c.webhooks().replay_failed("wh_1"));
+    request!(api, "POST", "/v1/webhooks/wh_1/rotate-secret", Value::Null, |c, p| c
+        .webhooks()
+        .rotate_secret("wh_1", ()));
+    request!(api, "POST", "/v1/webhooks/wh_1/rotate-secret", json!({ "keep_old_hours": 0 }), |c, p| c
+        .webhooks()
+        .rotate_secret("wh_1", p));
+    request!(api, "POST", "/v1/emails/msg_1/resend", Value::Null, |c, p| c.emails().resend("msg_1", ()));
+    request!(api, "POST", "/v1/emails/msg_1/resend", json!({ "to": "jane@example.com" }), |c, p| c
+        .emails()
+        .resend("msg_1", p));
     request!(api, "DELETE", "/v1/suppressions/sup_1", Value::Null, |c, p| c.suppressions().delete("sup_1"));
     request!(
         api,
@@ -692,6 +706,7 @@ async fn idempotency_keys_are_sent() {
         };
     }
     key!("/v1/emails", c.emails().send_with_key(&p, "key-1"));
+    key!("/v1/emails/msg_1/resend", c.emails().resend_with_key("msg_1", &p, "key-1"));
     key!("/v1/events/send", c.events().send_with_key(&p, "key-1"));
     key!("/v1/inbound/inb_1/forward", c.inbound().forward_with_key("inb_1", &p, "key-1"));
     key!("/v1/inboxes/ibx_1/emails", c.inboxes().send_with_key("ibx_1", &p, "key-1"));
@@ -758,6 +773,22 @@ async fn text_and_bytes_come_as_they_are() {
     assert_eq!(api.last().path, "/v1/inbound/inb_1/attachments/0");
     assert_eq!(api.client.inbound().raw("inb_1").await.unwrap(), [0, 159, 146, 150]);
     assert_eq!(api.last().path, "/v1/inbound/inb_1/raw");
+}
+
+#[tokio::test]
+async fn suppressions_as_csv() {
+    let api = Api::ok();
+    api.client.suppressions().import_csv("jane@example.com\n", json!({ "reason": "hard_bounce" })).await.unwrap();
+    let call = api.last();
+    assert_eq!((call.verb.as_str(), call.path.as_str()), ("POST", "/v1/suppressions/import"));
+    let body = String::from_utf8(call.body.clone()).unwrap();
+    assert!(body.contains("name=\"reason\"\r\n\r\nhard_bounce\r\n"), "{body}");
+    assert!(body.contains("filename=\"suppressions.csv\"\r\n"), "{body}");
+    assert!(body.contains("\r\n\r\njane@example.com\n\r\n"), "{body}");
+
+    let api = Api::answering(200, "Content-Type: text/csv\r\n", "email,reason,stream,created_at\n");
+    assert_eq!(api.client.suppressions().export_csv().await.unwrap(), "email,reason,stream,created_at\n");
+    assert_eq!(api.last().path, "/v1/suppressions/export.csv");
 }
 
 #[tokio::test]

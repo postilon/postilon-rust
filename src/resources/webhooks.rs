@@ -44,10 +44,22 @@ impl Webhooks<'_> {
         self.client.fetch("/v1/webhooks/events", ()).await
     }
 
-    /// Recent deliveries, optionally of one endpoint (`webhook_id`).
-    /// Takes `webhook_id`, `limit` and `offset`.
+    /// Recent deliveries, optionally of one endpoint (`webhook_id`) or with one `status`.
+    /// Takes `webhook_id`, `status` (`pending`, `delivered` or `failed`), `limit` and `offset`.
     pub async fn list_deliveries(&self, params: impl Serialize) -> Result<Value> {
         self.client.fetch("/v1/webhooks/deliveries", params).await
+    }
+
+    /// Queues the endpoint's failed deliveries again, the oldest first and at most 10,000 in one call;
+    /// `queued` in the answer says how many. Test events stay failed.
+    pub async fn replay_failed(&self, webhook_id: &str) -> Result<Value> {
+        self.client.call(Method::POST, &format!("/v1/webhooks/{}/replay-failed", id(webhook_id)?), ()).await
+    }
+
+    /// Gives the endpoint a new `signing_secret`. The old one signs too for `keep_old_hours` (0 to 24, 24
+    /// by default), so you can put the new one in place without refusing a request.
+    pub async fn rotate_secret(&self, webhook_id: &str, params: impl Serialize) -> Result<Value> {
+        self.client.call(Method::POST, &format!("/v1/webhooks/{}/rotate-secret", id(webhook_id)?), params).await
     }
 
     /// Sends a delivery again, as a new delivery.
