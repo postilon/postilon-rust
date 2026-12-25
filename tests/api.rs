@@ -765,6 +765,8 @@ async fn text_and_bytes_come_as_they_are() {
     assert_eq!(api.last().path, "/v1/emails/export.csv?days=7");
     assert_eq!(api.client.contacts().export_csv().await.unwrap(), csv);
     assert_eq!(api.last().path, "/v1/contacts/export.csv");
+    assert_eq!(api.client.broadcasts().export_recipients_csv("bc_1").await.unwrap(), csv);
+    assert_eq!(api.last().path, "/v1/broadcasts/bc_1/recipients/export.csv");
     assert_eq!(api.client.domains().get_zone_file("dom_1").await.unwrap(), csv);
     assert_eq!(api.last().path, "/v1/domains/dom_1/zone-file");
 

@@ -72,4 +72,10 @@ impl Broadcasts<'_> {
     pub async fn list_recipients(&self, broadcast_id: &str, params: impl Serialize) -> Result<Value> {
         self.client.fetch(&format!("/v1/broadcasts/{}/recipients", id(broadcast_id)?), params).await
     }
+
+    /// `GET /v1/broadcasts/{id}/recipients/export.csv`: every email of the broadcast as CSV text, with when it
+    /// was delivered, first opened and first clicked.
+    pub async fn export_recipients_csv(&self, broadcast_id: &str) -> Result<String> {
+        self.client.text(&format!("/v1/broadcasts/{}/recipients/export.csv", id(broadcast_id)?), ()).await
+    }
 }
